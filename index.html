@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>WPA KIPla Indexer – Musterverwaltung</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><h1>WPA KIPla Indexer – Musterverwaltung</h1></div>
+    <div class="brand"><b>WICKI</b><small id="ver"></small></div>
+  </header>
+  <main>
+    <div class="card">
+      <p>Dieser Dienst verwaltet die Musterdatei des WPA KIPla Indexers, einer internen Anwendung von Wicki Partners AG. Die Musterdatei ist nicht öffentlich.</p>
+      <p>Die Anwendung ruft beim Start nur die Versionsnummer und die Datei ab. Sie sendet keine Dokumente und keine Angaben zum Benutzer.</p>
+    </div>
+  </main>
+  <footer><a href="admin.html">Verwaltung</a></footer>
+</div>
+<script src="js/config.js"></script>
+<script>document.getElementById('ver').textContent = 'v' + window.KIPLA_CONFIG.version;</script>
+</body>
+</html>

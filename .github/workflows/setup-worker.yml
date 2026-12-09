@@ -1,0 +1,135 @@
+# Einmalige Einrichtung des Cloudflare Workers — ohne lokalen Rechner.
+#
+# Start: GitHub → Actions → «Setup worker» → Run workflow.
+# Benötigt die Repository-Secrets (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN   Token «Edit Cloudflare Workers» (derselbe wie bei ops; enthält Workers KV)
+#   CLOUDFLARE_ACCOUNT_ID  Account-ID aus dem Cloudflare-Dashboard (dieselbe wie bei ops)
+#   SESSION_SECRET         beliebige lange Zufallszeichenkette (≥ 32 Zeichen)
+#   ADMIN_PASSWORD         Kennwort für die Verwaltung (≥ 6 Zeichen)
+#   APP_KEY                Schlüssel, mit dem die Anwendung die Musterdatei abruft (≥ 24 Zeichen)
+#
+# Was passiert: Tests, Deploy, Worker-Secrets, Gesundheitsprüfung, workers.dev-Adresse in js/config.js,
+# Commit der geänderten Dateien. Der KV-Namespace «kipla» besteht bereits (ID in wrangler.toml).
+# Wiederholbar. «mail: on» schaltet die Benachrichtigung per E-Mail ein; zurzeit nicht möglich (README, «Benachrichtigung»).
+name: Setup worker
+on:
+  workflow_dispatch:
+    inputs:
+      api_base:
+        description: 'js/config.js: «auto» trägt die workers.dev-Adresse ein, «keep» lässt die Datei unverändert'
+        type: choice
+        default: auto
+        options: [auto, keep]
+      mail:
+        description: 'Benachrichtigung per E-Mail: «on» erst wählen, wenn Email Routing eingerichtet und die Zieladresse bestätigt ist'
+        type: choice
+        default: 'off'
+        options: ['off', 'on']
+      mail_from:
+        description: 'Absenderadresse bei «mail: on», z. B. kipla@notify.wicki.aero'
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: setup-worker
+  cancel-in-progress: false
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      MAIL_FROM: ${{ inputs.mail_from }}
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Voraussetzungen prüfen
+        env:
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          APP_KEY: ${{ secrets.APP_KEY }}
+        run: |
+          ok=1
+          [ -n "$CLOUDFLARE_API_TOKEN" ]  || { echo "::error::Secret CLOUDFLARE_API_TOKEN fehlt"; ok=0; }
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::Secret CLOUDFLARE_ACCOUNT_ID fehlt"; ok=0; }
+          [ "${#SESSION_SECRET}" -ge 32 ] || { echo "::error::Secret SESSION_SECRET fehlt oder ist kürzer als 32 Zeichen"; ok=0; }
+          [ "${#ADMIN_PASSWORD}" -ge 6 ]  || { echo "::error::Secret ADMIN_PASSWORD fehlt oder ist kürzer als 6 Zeichen"; ok=0; }
+          [ "${#APP_KEY}" -ge 24 ]        || { echo "::error::Secret APP_KEY fehlt oder ist kürzer als 24 Zeichen"; ok=0; }
+          if [ "${{ inputs.mail }}" = "on" ]; then
+            printf '%s' "$MAIL_FROM" | grep -Eq '^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$' || { echo "::error::Bei «mail: on» braucht es eine gültige Absenderadresse (mail_from)"; ok=0; }
+          fi
+          [ "$ok" = 1 ]
+      - name: Tests
+        run: node ../test/worker.test.mjs
+      - name: wrangler installieren
+        run: npm install --no-audit --no-fund
+      - name: Cloudflare-Zugang prüfen
+        run: npx wrangler whoami
+      - name: Benachrichtigung einschalten
+        if: inputs.mail == 'on'
+        run: |
+          sed -i -E 's/^#MAIL //' wrangler.toml
+          sed -i -E "s#^NOTIFY_FROM = \"[^\"]*\"#NOTIFY_FROM = \"$MAIL_FROM\"#" wrangler.toml
+          grep -n -A2 'send_email' wrangler.toml; grep -n 'NOTIFY_FROM' wrangler.toml
+      - name: Deploy
+        id: deploy
+        run: |
+          set +e
+          out=$(npx wrangler deploy 2>&1); rc=$?
+          set -e
+          echo "$out"
+          [ "$rc" = 0 ] || { echo "::error::Deploy fehlgeschlagen – Ausgabe im Schritt prüfen"; exit 1; }
+          url=$(echo "$out" | grep -oE 'https://[a-z0-9.-]+\.workers\.dev' | head -1)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Worker-Adresse: $url"
+      - name: Worker-Secrets setzen
+        env:
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          APP_KEY: ${{ secrets.APP_KEY }}
+        run: |
+          printf '%s' "$SESSION_SECRET" | npx wrangler secret put SESSION_SECRET || { echo "::error::SESSION_SECRET konnte nicht gesetzt werden"; exit 1; }
+          printf '%s' "$ADMIN_PASSWORD" | npx wrangler secret put ADMIN_PASSWORD || { echo "::error::ADMIN_PASSWORD konnte nicht gesetzt werden"; exit 1; }
+          printf '%s' "$APP_KEY" | npx wrangler secret put APP_KEY || { echo "::error::APP_KEY konnte nicht gesetzt werden"; exit 1; }
+      - name: Gesundheitsprüfung
+        run: |
+          url='${{ steps.deploy.outputs.url }}'
+          [ -n "$url" ] || { echo "::warning::workers.dev-Adresse nicht erkannt — Prüfung übersprungen"; exit 0; }
+          sleep 5
+          curl -sS --max-time 20 "$url/api/health" && echo
+      - name: js/config.js auf workers.dev-Adresse setzen
+        if: inputs.api_base == 'auto' && steps.deploy.outputs.url != ''
+        run: |
+          sed -i -E "s#apiBase: *'[^']*'#apiBase: '${{ steps.deploy.outputs.url }}'#" ../js/config.js
+          cat ../js/config.js
+      - name: Änderungen committen (wrangler.toml, js/config.js)
+        run: |
+          cd ..
+          git config user.name  "kipla-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add worker/wrangler.toml js/config.js
+          if git diff --cached --quiet; then echo "keine Änderung"; exit 0; fi
+          git commit -m "Setup worker: Konfiguration nachgeführt"
+          git pull --rebase
+          git push
+      - name: Zusammenfassung
+        run: |
+          {
+            echo "## Worker eingerichtet"
+            echo
+            echo "* Worker-Adresse: ${{ steps.deploy.outputs.url }}"
+            echo "* Prüfung: ${{ steps.deploy.outputs.url }}/api/health"
+            echo "* Benachrichtigung per E-Mail: ${{ inputs.mail }}"
+            echo
+            echo "Nächste Schritte: https://kipla.wicki.aero/admin.html öffnen (GitHub Pages braucht nach dem Commit 1–2 Minuten),"
+            echo "mit dem Kennwort aus dem Secret ADMIN_PASSWORD anmelden, den Startbestand (JSON aus dem Projektordner 02_Muster) hochladen und danach «Quellen jetzt prüfen» wählen."
+          } >> "$GITHUB_STEP_SUMMARY"

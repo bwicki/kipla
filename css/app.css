@@ -1,0 +1,27 @@
+/* WPA KIPla Indexer — Musterverwaltung. Heller Tag-Look, Schwarz/Weiss mit Logo-Gelb als einzigem Akzent. */
+:root{--bg:#f6f6f4;--ink:#111;--muted:#666;--paper:#fff;--line:#d5d5d0;--accent:#fdc500;--ok:#2e6b3f;--bad:#a3271c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Calibri,Carlito,"Segoe UI",system-ui,sans-serif;font-size:16px;line-height:1.45}
+a{color:var(--ink)}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px 40px}
+header.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 0 12px;border-bottom:1px solid var(--ink);margin-bottom:18px}
+header.top h1{margin:0;font-size:20px}
+.brand{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.brand b{background:var(--ink);color:#fff;letter-spacing:.45em;padding:3px 6px 3px 12px;font-weight:400;font-size:13px;border-bottom:3px solid var(--accent)}
+.brand small{font-size:11px;color:var(--muted)}
+h2{font-size:16px;margin:22px 0 8px}
+.card{background:var(--paper);border:1px solid var(--line);padding:14px 16px;margin-bottom:14px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:700;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);padding:5px 8px 5px 0}
+td{border-bottom:1px solid var(--line);padding:5px 8px 5px 0;vertical-align:top;overflow-wrap:anywhere}
+button,input[type=password],input[type=text]{font:inherit;padding:7px 12px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:0}
+button{cursor:pointer}button.primary{background:var(--ink);color:#fff}button:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.small{font-size:13px;color:var(--muted)}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);padding:0 6px;margin-right:4px}
+.list{max-height:360px;overflow:auto;border:1px solid var(--line)}
+.list label{display:flex;gap:8px;padding:3px 8px;border-bottom:1px solid var(--line);font-size:14px}
+.list code{font-size:12.5px;overflow-wrap:anywhere}
+#log{white-space:pre-wrap;font-family:Consolas,monospace;font-size:12.5px;background:var(--paper);border:1px solid var(--line);padding:10px;min-height:44px;user-select:text}
+footer{margin-top:26px;font-size:13px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap}

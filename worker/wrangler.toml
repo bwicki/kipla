@@ -1,0 +1,27 @@
+# WPA KIPla Indexer — Muster-Worker (API, KV)
+# Einrichtung: GitHub → Actions → «Setup worker» (siehe README). Secrets nicht hier eintragen.
+name = "kipla-api"
+main = "src/index.js"
+compatibility_date = "2026-06-01"
+workers_dev = true
+
+[vars]
+ALLOWED_ORIGINS = "https://kipla.wicki.aero,https://bwicki.github.io,http://localhost:8080,http://127.0.0.1:8080"
+APP_VERSION = "0.2.0"
+APP_URL = "https://kipla.wicki.aero"
+NOTIFY_TO = "balthasar@wicki.aero"
+NOTIFY_FROM = ""   # Absender auf einer Domain mit Cloudflare Email Routing (siehe README)
+
+[[kv_namespaces]]
+binding = "KV"
+id = "7155db6d82134d0bb80895f70d905ba4"   # Namespace «kipla»
+
+# Am 3. jedes Monats um 04:23 UTC: Quellen prüfen
+[triggers]
+crons = ["23 4 3 * *"]
+
+# Benachrichtigung per E-Mail: zurzeit nicht möglich, weil die DNS-Zone wicki.aero nicht bei Cloudflare liegt
+# (README, Abschnitt «Benachrichtigung»). Die Bindung bleibt vorbereitet.
+#MAIL [[send_email]]
+#MAIL name = "NOTIFY"
+#MAIL destination_address = "balthasar@wicki.aero"
