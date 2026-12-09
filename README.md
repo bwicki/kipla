@@ -1,6 +1,6 @@
 # WPA KIPla Indexer — Musterverwaltung
 
-**App 0.2.0 · README Dok. 261209-02**
+**App 0.2.0 · README Dok. 261209-03**
 
 Beobachtet die öffentlichen Quellen für KI-Sprachmuster und stellt die freigegebene Musterdatei bereit, die der
 WPA KIPla Indexer (lokale Anwendung von Wicki Partners AG) beim Start abruft. Der Worker erhält nie Dokumente
@@ -63,7 +63,7 @@ Schema `kipla-muster/1`. Version im Format `JJJJ.MM.n`, unabhängig von der Vers
 ```json
 { "schema": "kipla-muster/1", "version": "2026.12.1", "stand": "2026-12-09",
   "quellen": [ { "id": "Q1", "titel": "…", "url": "…", "lizenz": "…" } ],
-  "muster":  [ { "id": "M0001", "sprache": "EN", "typ": "wendung", "muster": "stands as",
+  "muster":  [ { "id": "M0001", "sprache": "EN", "typ": "wendung", "muster": "…",
                  "kategorie": "…", "quellen": ["Q1"], "anzahl_quellen": 1,
                  "kennzahl": "", "hinweis": "", "gewicht": null, "status": "Kandidat" } ] }
 ```
